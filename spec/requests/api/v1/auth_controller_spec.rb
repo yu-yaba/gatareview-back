@@ -263,7 +263,7 @@ RSpec.describe 'Api::V1::Auth', type: :request do
   describe 'Google token verification network failures' do
     [
       Net::OpenTimeout, Net::ReadTimeout, SocketError, Errno::ECONNREFUSED,
-      Errno::ECONNRESET, OpenSSL::SSL::SSLError, EOFError
+      Errno::ECONNRESET, OpenSSL::SSL::SSLError, EOFError, IOError, Net::HTTPBadResponse
     ].each do |network_error|
       it "returns 503 for #{network_error} so the outage is not reported as an invalid token" do
         allow(HTTParty).to receive(:get).and_raise(network_error)
@@ -275,6 +275,27 @@ RSpec.describe 'Api::V1::Auth', type: :request do
         expect(response).to have_http_status(:service_unavailable)
         expect(response.parsed_body).not_to have_key('token')
       end
+    end
+
+    it 'returns 503 when Google answers with a server error' do
+      allow(HTTParty).to receive(:get).and_return(
+        instance_double(HTTParty::Response, success?: false, code: 503)
+      )
+
+      post '/api/v1/auth/google', params: { token: 'local-google-test-input' }, as: :json
+
+      expect(response).to have_http_status(:service_unavailable)
+    end
+
+    it 'does not treat a system error outside the Google request as an outage' do
+      allow(HTTParty).to receive(:get).and_return(
+        instance_double(HTTParty::Response, success?: true, code: 200, parsed_response: { 'exp' => '1' })
+      )
+      allow(Time).to receive(:at).and_raise(Errno::ENOENT)
+
+      post '/api/v1/auth/google', params: { token: 'local-google-test-input' }, as: :json
+
+      expect(response).to have_http_status(:unauthorized)
     end
   end
 
