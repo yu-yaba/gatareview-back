@@ -260,6 +260,20 @@ RSpec.describe 'Api::V1::Auth', type: :request do
     end
   end
 
+  describe 'Google token verification network timeouts' do
+    [Net::OpenTimeout, Net::ReadTimeout].each do |timeout_error|
+      it "treats #{timeout_error} as a failed verification instead of a server error" do
+        allow(HTTParty).to receive(:get).and_raise(timeout_error)
+
+        expect do
+          post '/api/v1/auth/google', params: { token: 'local-google-test-input' }, as: :json
+        end.not_to change(User, :count)
+
+        expect(response).to have_http_status(:unauthorized)
+      end
+    end
+  end
+
   describe 'invalid Google authentication input' do
     [nil, '', ' ', [], { invalid: 'value' }, 123, true].each do |input|
       it 'rejects empty or non-string input before external verification' do

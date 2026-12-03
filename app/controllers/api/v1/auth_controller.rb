@@ -120,7 +120,7 @@ class Api::V1::AuthController < ApplicationController
       Rails.logger.error "Response code: #{response.code}"
       nil
     end
-  rescue HTTParty::Error, Net::TimeoutError => e
+  rescue HTTParty::Error, Net::OpenTimeout, Net::ReadTimeout => e
     Rails.logger.error "❌ Google token verification network error: #{e.class}"
     Rails.logger.error "Error class: #{e.class}"
     nil
