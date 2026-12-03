@@ -1,5 +1,9 @@
 class Api::V1::AuthController < ApplicationController
   MAX_GOOGLE_TOKEN_BYTES = 16 * 1024
+  # Google の tokeninfo に届かなかったときの例外。トークンが無効なのとは分け、503 で返す
+  GOOGLE_NETWORK_ERRORS = [Timeout::Error, SocketError, SystemCallError, OpenSSL::SSL::SSLError, EOFError].freeze
+
+  class GoogleVerificationUnavailable < StandardError; end
 
   include Authenticatable
   skip_before_action :authenticate_request, only: [:google_oauth]
@@ -48,6 +52,8 @@ class Api::V1::AuthController < ApplicationController
         Rails.logger.error "Google token verification failed"
         render json: { error: '無効なGoogleトークンです' }, status: :unauthorized
       end
+    rescue GoogleVerificationUnavailable
+      render json: { error: 'Googleの認証サービスに接続できませんでした' }, status: :service_unavailable
     rescue => e
       Rails.logger.error "Google OAuth error: #{e.class}"
       render json: { error: '認証に失敗しました' }, status: :internal_server_error
@@ -120,9 +126,11 @@ class Api::V1::AuthController < ApplicationController
       Rails.logger.error "Response code: #{response.code}"
       nil
     end
-  rescue HTTParty::Error, Net::OpenTimeout, Net::ReadTimeout => e
+  rescue *GOOGLE_NETWORK_ERRORS => e
     Rails.logger.error "❌ Google token verification network error: #{e.class}"
-    Rails.logger.error "Error class: #{e.class}"
+    raise GoogleVerificationUnavailable
+  rescue HTTParty::Error => e
+    Rails.logger.error "❌ Google token verification HTTP client error: #{e.class}"
     nil
   rescue => e
     Rails.logger.error "❌ Google token verification unexpected error: #{e.class}"

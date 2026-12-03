@@ -260,16 +260,20 @@ RSpec.describe 'Api::V1::Auth', type: :request do
     end
   end
 
-  describe 'Google token verification network timeouts' do
-    [Net::OpenTimeout, Net::ReadTimeout].each do |timeout_error|
-      it "treats #{timeout_error} as a failed verification instead of a server error" do
-        allow(HTTParty).to receive(:get).and_raise(timeout_error)
+  describe 'Google token verification network failures' do
+    [
+      Net::OpenTimeout, Net::ReadTimeout, SocketError, Errno::ECONNREFUSED,
+      Errno::ECONNRESET, OpenSSL::SSL::SSLError, EOFError
+    ].each do |network_error|
+      it "returns 503 for #{network_error} so the outage is not reported as an invalid token" do
+        allow(HTTParty).to receive(:get).and_raise(network_error)
 
         expect do
           post '/api/v1/auth/google', params: { token: 'local-google-test-input' }, as: :json
         end.not_to change(User, :count)
 
-        expect(response).to have_http_status(:unauthorized)
+        expect(response).to have_http_status(:service_unavailable)
+        expect(response.parsed_body).not_to have_key('token')
       end
     end
   end
