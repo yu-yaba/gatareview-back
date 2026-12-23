@@ -1,8 +1,13 @@
 # Rails security checks
 
-Dependabot checks the application Gemfile, the separate security-tool Gemfile,
-and GitHub Actions every Monday at 09:00 Asia/Tokyo. The `Security checks` workflow
-checks both lockfiles with a current ruby-advisory-db and scans the application
+Dependabot checks the application Gemfile, the separate security-tool Gemfile
+(`tools/security/Gemfile`), and GitHub Actions every Monday at 09:00 Asia/Tokyo.
+Keep the security-tool Gemfile outside `.github`: as of December 2026, Dependabot
+jobs that change Bundler files there fail with a 400 error when creating the pull
+request (see dependabot/dependabot-core issues 15237 and 17252). The failure also
+blocks the application gems grouped into the same pull request.
+
+The `Security checks` workflow checks both lockfiles with a current ruby-advisory-db and scans the application
 with Brakeman. Both CI workflows use a read-only repository token and checkout
 does not persist credentials.
 
