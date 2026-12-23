@@ -1,7 +1,9 @@
 version: 2
 updates:
   - package-ecosystem: bundler
-    directories: ["/", "/.github/security"]
+    # 2026年12月時点で、.github 以下を変更する bundler の PR 作成は 400 で拒否されるため、tools に置く。
+    # https://github.com/dependabot/dependabot-core/issues/15237
+    directories: ["/", "/tools/security"]
     schedule:
       interval: weekly
       day: monday
