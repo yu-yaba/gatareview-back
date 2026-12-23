@@ -9,7 +9,7 @@ ruby '3.4.13'
 gem 'rails', '~> 8.1.4', '>= 8.1.4.1'
 
 # Use the Puma web server [https://github.com/puma/puma]
-gem 'puma', '~> 8.1'
+gem 'puma', '~> 8.2'
 
 # Build JSON APIs with ease [https://github.com/rails/jbuilder]
 # gem "jbuilder"
@@ -54,7 +54,7 @@ gem 'kaminari'
 
 gem 'pry-rails'
 
-gem 'pg', '~> 1.6'
+gem 'pg', '~> 1.7'
 
 gem 'rspec-rails'
 
