@@ -162,6 +162,37 @@ RSpec.describe 'Reviewer identity privacy', type: :request do
     end
   end
 
+  describe '他人のレビューの編集・削除' do
+    def queries_during(&)
+      queries = []
+      counter = ->(*, payload) { queries << payload[:name] unless payload[:name] == 'SCHEMA' }
+      ActiveSupport::Notifications.subscribed(counter, 'sql.active_record', &)
+      queries
+    end
+
+    %i[patch delete].each do |verb|
+      it "#{verb} は、匿名レビューでもログイン投稿でも同じ手順で同じ403を返す" do
+        anonymous, logged_in = [anonymous_review, other_review].map do |review|
+          queries = queries_during do
+            public_send(verb, "/api/v1/reviews/#{review.id}", params: { review: { rating: 4 } },
+                                                              headers: auth_headers(viewer), as: :json)
+          end
+          [response.status, response.body, queries]
+        end
+
+        expect(anonymous.first).to eq(403)
+        expect(logged_in).to eq(anonymous)
+      end
+    end
+  end
+
+  it 'レビュー本文をログに残さない' do
+    filter = ActiveSupport::ParameterFilter.new(Rails.application.config.filter_parameters)
+
+    expect(filter.filter('review' => { 'content' => '本文', 'rating' => 4 }))
+      .to eq('review' => { 'content' => '[FILTERED]', 'rating' => 4 })
+  end
+
   describe 'マイページ（本人スコープ）' do
     it '本人のレビューだけを返し続ける' do
       get '/api/v1/mypage/reviews', headers: auth_headers(owner)

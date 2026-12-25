@@ -6,6 +6,34 @@ RSpec.describe Api::V1::MypageController, type: :request do
   let(:user) { create(:user) }
   let(:headers) { { 'Authorization' => "Bearer #{JsonWebToken.encode(user.jwt_payload)}" } }
 
+  describe 'GET /api/v1/mypage の順位' do
+    include ActiveSupport::Testing::TimeHelpers
+
+    def ranking
+      get '/api/v1/mypage', headers: headers
+      response.parsed_body.fetch('ranking_position')
+    end
+
+    it 'ほかの利用者の投稿は、日本時間の日付が変わってから順位に反映すること' do
+      travel_to(Time.utc(2026, 4, 1, 14, 59)) do
+        create(:review, user: create(:user))
+        expect(ranking).to eq('position' => 1, 'user_reviews_count' => 0)
+      end
+
+      travel_to(Time.utc(2026, 4, 1, 15, 0)) do
+        expect(ranking).to eq('position' => 2, 'user_reviews_count' => 0)
+      end
+    end
+
+    it '自分の投稿はすぐに順位へ反映すること' do
+      create(:review, user: create(:user), created_at: 2.days.ago)
+      expect(ranking).to eq('position' => 2, 'user_reviews_count' => 0)
+
+      create(:review, user: user)
+      expect(ranking).to eq('position' => 1, 'user_reviews_count' => 1)
+    end
+  end
+
   describe 'GET /api/v1/mypage/bookmarks' do
     context 'ブックマーク日時が同じ授業が多数ある場合' do
       let!(:lectures) { create_list(:lecture, 35) }

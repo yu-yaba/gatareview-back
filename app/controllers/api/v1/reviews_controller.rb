@@ -71,7 +71,7 @@ module Api
         @review = Review.find(params[:id])
         
         # 投稿者本人かチェック
-        unless @review.user == current_user
+        unless own_review?(@review)
           render json: { error: '他のユーザーのレビューは編集できません' }, status: :forbidden
           return
         end
@@ -92,7 +92,7 @@ module Api
         @review = Review.find(params[:id])
         
         # 投稿者本人かチェック
-        unless @review.user == current_user
+        unless own_review?(@review)
           render json: { error: '他のユーザーのレビューは削除できません' }, status: :forbidden
           return
         end
