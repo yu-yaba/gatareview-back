@@ -14,19 +14,21 @@ RSpec.describe Api::V1::MypageController, type: :request do
       response.parsed_body.fetch('ranking_position')
     end
 
-    it 'ほかの利用者の投稿は、日本時間の日付が変わってから順位に反映すること' do
-      travel_to(Time.utc(2026, 4, 1, 14, 59)) do
-        create(:review, user: create(:user))
+    it 'ほかの利用者の投稿は、翌月（日本時間）になってから順位に反映すること' do
+      april_first = Time.utc(2026, 3, 31, 15, 0)
+      create(:review, user: create(:user), created_at: april_first)
+
+      travel_to(Time.utc(2026, 4, 30, 14, 59)) do
         expect(ranking).to eq('position' => 1, 'user_reviews_count' => 0)
       end
 
-      travel_to(Time.utc(2026, 4, 1, 15, 0)) do
+      travel_to(Time.utc(2026, 4, 30, 15, 0)) do
         expect(ranking).to eq('position' => 2, 'user_reviews_count' => 0)
       end
     end
 
     it '自分の投稿はすぐに順位へ反映すること' do
-      create(:review, user: create(:user), created_at: 2.days.ago)
+      create(:review, user: create(:user), created_at: 2.months.ago)
       expect(ranking).to eq('position' => 2, 'user_reviews_count' => 0)
 
       create(:review, user: user)

@@ -202,7 +202,7 @@
   - `statistics`
   - `bookmarked_lectures`
   - `user_reviews`
-  - `ranking_position`
+  - `ranking_position`: `position` は、自分の現在の投稿数と、ほかの利用者の前月末（日本時間）までの投稿数を比べた順位。`user_reviews_count` は自分の現在の投稿数。
 
 ### `GET /mypage/reviews`
 - 認証: 必須

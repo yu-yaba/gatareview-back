@@ -30,6 +30,12 @@ RSpec.describe 'PostgreSQL での比較と制約違反' do
       expect(Lecture.normalize_search_keyword("バス#{ignored}演習")).to eq('バス演習')
     end
 
+    it '新しい絵文字・漢字・外字は、検索語に残すこと' do
+      keyword = "\u{1FAE9}\u{33000}\uE005"
+
+      expect(Lecture.normalize_search_keyword(keyword)).to eq(keyword)
+    end
+
     it 'LIKE の記号は文字としてそのまま比べること' do
       create(:lecture, title: '50%割引演習')
 

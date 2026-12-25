@@ -188,11 +188,11 @@ RSpec.describe 'Reviewer identity privacy', type: :request do
     end
   end
 
-  it 'レビュー本文をログに残さない' do
+  it 'レビュー本文だけをログに残さない' do
     filter = ActiveSupport::ParameterFilter.new(Rails.application.config.filter_parameters)
 
-    expect(filter.filter('review' => { 'content' => '本文', 'rating' => 4 }))
-      .to eq('review' => { 'content' => '[FILTERED]', 'rating' => 4 })
+    expect(filter.filter('review' => { 'content' => '本文', 'content_difficulty' => '普通' }))
+      .to eq('review' => { 'content' => '[FILTERED]', 'content_difficulty' => '普通' })
   end
 
   describe 'マイページ（本人スコープ）' do

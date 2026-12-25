@@ -246,11 +246,11 @@ module Api
         
         # 実際のレビュー数に基づいて動的にランキングを計算
         # カウンターキャッシュに依存せず、正確な数値を使用
-        # ほかの利用者の投稿は前日までの分を数え、投稿の直後に順位が動かないようにする
+        # ほかの利用者の投稿は前月末までの分を数え、新しい投稿に合わせて順位が動かないようにする
         # （公開APIで投稿時刻を返さないのと同じ理由）
-        today = Time.current.in_time_zone('Asia/Tokyo').beginning_of_day
+        this_month = Time.current.in_time_zone('Asia/Tokyo').beginning_of_month
         users_with_more_reviews = User.joins(:reviews)
-                                     .where(reviews: { created_at: ...today })
+                                     .where(reviews: { created_at: ...this_month })
                                      .group('users.id')
                                      .having('COUNT(reviews.id) > ?', user_reviews_count)
                                      .count.length
