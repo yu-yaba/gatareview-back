@@ -9,6 +9,8 @@ RSpec.describe 'Reviewer identity privacy', type: :request do
     id rating content lecture_id textbook attendance grading_type content_difficulty content_quality
     period_year period_term thanks_count is_own
   ].freeze
+  # ログイン中の一覧にだけ、閲覧者自身がありがとうを送ったかどうかを足す
+  logged_in_review_keys = [*public_review_keys, 'thanked'].freeze
 
   let!(:owner) do
     create(:user, name: '投稿者本人オーナー', avatar_url: 'https://lh3.googleusercontent.com/a/owner-avatar-marker')
@@ -63,7 +65,7 @@ RSpec.describe 'Reviewer identity privacy', type: :request do
           expect(response).to have_http_status(:ok)
           expect_no_identity_in_body
           reviews = response.parsed_body.fetch('reviews')
-          reviews.each { |review| expect(review.keys).to match_array(public_review_keys) }
+          reviews.each { |review| expect(review.keys).to match_array(logged_in_review_keys) }
           expect(reviews.pluck('is_own')).to eq([false, false, false])
         end
 
@@ -73,7 +75,7 @@ RSpec.describe 'Reviewer identity privacy', type: :request do
           expect(response).to have_http_status(:ok)
           expect_no_identity_in_body
           reviews = response.parsed_body.fetch('reviews')
-          reviews.each { |review| expect(review.keys).to match_array(public_review_keys) }
+          reviews.each { |review| expect(review.keys).to match_array(logged_in_review_keys) }
           expect(reviews.to_h { |review| [review['id'], review['is_own']] }).to eq(
             owner_review.id => true, other_review.id => false, anonymous_review.id => false
           )
@@ -160,6 +162,37 @@ RSpec.describe 'Reviewer identity privacy', type: :request do
       expect(review.keys).to match_array(public_review_keys)
       expect(review).to include('id' => owner_review.id, 'is_own' => true, 'content' => review_body[:content])
     end
+  end
+
+  describe '他人のレビューの編集・削除' do
+    def queries_during(&)
+      queries = []
+      counter = ->(*, payload) { queries << payload[:name] unless payload[:name] == 'SCHEMA' }
+      ActiveSupport::Notifications.subscribed(counter, 'sql.active_record', &)
+      queries
+    end
+
+    %i[patch delete].each do |verb|
+      it "#{verb} は、匿名レビューでもログイン投稿でも同じ手順で同じ403を返す" do
+        anonymous, logged_in = [anonymous_review, other_review].map do |review|
+          queries = queries_during do
+            public_send(verb, "/api/v1/reviews/#{review.id}", params: { review: { rating: 4 } },
+                                                              headers: auth_headers(viewer), as: :json)
+          end
+          [response.status, response.body, queries]
+        end
+
+        expect(anonymous.first).to eq(403)
+        expect(logged_in).to eq(anonymous)
+      end
+    end
+  end
+
+  it 'レビュー本文だけをログに残さない' do
+    filter = ActiveSupport::ParameterFilter.new(Rails.application.config.filter_parameters)
+
+    expect(filter.filter('review' => { 'content' => '本文', 'content_difficulty' => '普通' }))
+      .to eq('review' => { 'content' => '[FILTERED]', 'content_difficulty' => '普通' })
   end
 
   describe 'マイページ（本人スコープ）' do

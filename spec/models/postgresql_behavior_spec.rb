@@ -11,12 +11,29 @@ RSpec.describe 'PostgreSQL での比較と制約違反' do
       'ひらがな' => 'ばす',
       '濁点なし' => 'はす',
       '半角カナ' => 'ﾊﾞｽ',
+      '濁点が別の文字に分かれた入力' => "ハ\u3099ス",
       '全角英字を半角・小文字で' => '演習a',
       '全角スペースの教員名' => '山田　太郎'
     }.each do |label, keyword|
       it "#{label}（#{keyword}）でもヒットすること" do
         expect(Lecture.search_by_title_and_lecturer(keyword)).to contain_exactly(lecture)
       end
+    end
+
+    it '照合順序が無視する文字を、検索語から残さず除くこと' do
+      ignored = ActiveRecord::Base.connection.select_values(<<~SQL.squish).join
+        SELECT chr(code) FROM generate_series(1, 1114111) AS code
+        WHERE code NOT BETWEEN 55296 AND 57343 AND chr(code) COLLATE ci_ai = ''
+      SQL
+
+      expect(ignored.length).to be > 1000
+      expect(Lecture.normalize_search_keyword("バス#{ignored}演習")).to eq('バス演習')
+    end
+
+    it '新しい絵文字・漢字・外字は、検索語に残すこと' do
+      keyword = "\u{1FAE9}\u{33000}\uE005"
+
+      expect(Lecture.normalize_search_keyword(keyword)).to eq(keyword)
     end
 
     it 'LIKE の記号は文字としてそのまま比べること' do
