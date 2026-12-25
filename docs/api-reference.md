@@ -89,8 +89,9 @@
 - 認証: 任意
 - 目的: 講義に紐づくレビュー一覧と閲覧権限状態を返す。
 - Response:
-  - `reviews`: レビュー配列。各要素は `id`, `rating`, `content`, `lecture_id`, `textbook`, `attendance`, `grading_type`, `content_difficulty`, `content_quality`, `period_year`, `period_term`, `thanks_count`, `is_own` のみ。古い順（同じ投稿時刻なら id の小さい順）に並べて返す。
+  - `reviews`: レビュー配列。各要素は `id`, `rating`, `content`, `lecture_id`, `textbook`, `attendance`, `grading_type`, `content_difficulty`, `content_quality`, `period_year`, `period_term`, `thanks_count`, `is_own` と、ログイン中だけの `thanked` のみ。古い順（同じ投稿時刻なら id の小さい順）に並べて返す。
     - `is_own`: Bearer トークンのユーザーが投稿者本人なら `true`。未ログイン、無効なトークン、匿名投稿、他人の投稿は `false`。
+    - `thanked`: Bearer トークンのユーザーがありがとうを送っていれば `true`。未ログインと無効なトークンでは項目自体を返さない。
   - `access`: `restriction_enabled`, `access_granted`
 - 注意:
   - レビュー閲覧制限が有効で権限がない場合、先頭レビュー以外の本文は先頭 30 文字のみ返る。
@@ -110,7 +111,7 @@
   - `review.grading_type`
   - `review.content_difficulty`
   - `review.content_quality`
-- Response: `201` で `{ "success": true, "review": { ... } }`。`review` は `GET /lectures/:lecture_id/reviews` の各要素と同じ項目（ログイン投稿なら `is_own: true`、匿名投稿なら `false`）。
+- Response: `201` で `{ "success": true, "review": { ... } }`。`review` は `GET /lectures/:lecture_id/reviews` の各要素と同じ項目（`thanked` を除く。ログイン投稿なら `is_own: true`、匿名投稿なら `false`）。
 - 再送: ログインユーザーが同じ講義に、`review` の全項目が同じレビューを10分以内に投稿済みなら、通信のやり直しとみなして新しく作らず、本人のそのレビューを `200` で同じ形で返す。項目が1つでも違えば別の投稿として扱う（2件目なので `422`）。
   - 匿名投稿は再送としてまとめない。匿名どうしをまとめると、公開中のレビュー本文を匿名で送り直すだけで、そのレビューが匿名投稿かログイン投稿かを見分けられてしまうため。
 - 注意:
@@ -121,7 +122,7 @@
 - 認証: 必須
 - 目的: 自分のレビューを更新する。
 - Body: 作成時と同じ `review` 項目。
-- Response: `{ "success": true, "review": { ... } }`。`review` は一覧の各要素と同じ項目で `is_own: true`。
+- Response: `{ "success": true, "review": { ... } }`。`review` は一覧の各要素と同じ項目（`thanked` を除く）で `is_own: true`。
 - 権限: 投稿者本人のみ。
 - 一意インデックス追加前にできた重複レビューも、本人はそれぞれ編集できる（重複の確認は投稿者・講義が変わるときだけ行う）。
 

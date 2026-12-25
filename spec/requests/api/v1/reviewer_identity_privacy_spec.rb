@@ -9,6 +9,8 @@ RSpec.describe 'Reviewer identity privacy', type: :request do
     id rating content lecture_id textbook attendance grading_type content_difficulty content_quality
     period_year period_term thanks_count is_own
   ].freeze
+  # ログイン中の一覧にだけ、閲覧者自身がありがとうを送ったかどうかを足す
+  logged_in_review_keys = [*public_review_keys, 'thanked'].freeze
 
   let!(:owner) do
     create(:user, name: '投稿者本人オーナー', avatar_url: 'https://lh3.googleusercontent.com/a/owner-avatar-marker')
@@ -63,7 +65,7 @@ RSpec.describe 'Reviewer identity privacy', type: :request do
           expect(response).to have_http_status(:ok)
           expect_no_identity_in_body
           reviews = response.parsed_body.fetch('reviews')
-          reviews.each { |review| expect(review.keys).to match_array(public_review_keys) }
+          reviews.each { |review| expect(review.keys).to match_array(logged_in_review_keys) }
           expect(reviews.pluck('is_own')).to eq([false, false, false])
         end
 
@@ -73,7 +75,7 @@ RSpec.describe 'Reviewer identity privacy', type: :request do
           expect(response).to have_http_status(:ok)
           expect_no_identity_in_body
           reviews = response.parsed_body.fetch('reviews')
-          reviews.each { |review| expect(review.keys).to match_array(public_review_keys) }
+          reviews.each { |review| expect(review.keys).to match_array(logged_in_review_keys) }
           expect(reviews.to_h { |review| [review['id'], review['is_own']] }).to eq(
             owner_review.id => true, other_review.id => false, anonymous_review.id => false
           )

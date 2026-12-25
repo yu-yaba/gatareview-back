@@ -41,9 +41,11 @@ module Api
         # 同じ投稿時刻のレビューがあっても先頭（全文表示する1件）が変わらないよう id でも並べる
         reviews = @lecture.reviews.order(created_at: :asc, id: :asc)
         access = review_access_state
+        thanked_ids = thanked_review_ids(reviews)
 
         reviews_json = reviews.each_with_index.map do |review, index|
           review_data = public_review_json(review)
+          review_data['thanked'] = thanked_ids.include?(review.id) if thanked_ids
 
           unless access[:access_granted]
             # 権限がない場合でも、最初に投稿されたレビュー（一覧の先頭）は全文表示する
@@ -138,6 +140,14 @@ module Api
           'thanks_count' => review.thanks_count || 0,
           'is_own' => own_review?(review)
         )
+      end
+
+      # 閲覧者がありがとうを送ったレビューの ID。画面がレビューごとに問い合わせずに済むよう、まとめて調べる。
+      # 未ログインなら nil
+      def thanked_review_ids(reviews)
+        return unless current_user
+
+        current_user.thanks.where(review_id: reviews.map(&:id)).pluck(:review_id)
       end
 
       def own_review?(review)
