@@ -14,7 +14,7 @@ RSpec.describe Api::V1::MypageController, type: :request do
       response.parsed_body.fetch('ranking_position')
     end
 
-    it 'ほかの利用者の投稿は、翌月（日本時間）になってから順位に反映すること' do
+    it '他の利用者の投稿は、翌月（日本時間）になってから順位に反映すること' do
       april_first = Time.utc(2026, 3, 31, 15, 0)
       create(:review, user: create(:user), created_at: april_first)
 
