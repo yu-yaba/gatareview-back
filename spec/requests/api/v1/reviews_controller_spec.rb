@@ -228,6 +228,23 @@ RSpec.describe Api::V1::ReviewsController, type: :request do
         expect(json['reviews'][1]['thanks_count']).to eq(1)
       end
 
+      it 'ログイン中は、自分がありがとうを送ったかどうかを1回の問い合わせで返すこと' do
+        user, other_user = FactoryBot.create_list(:user, 2)
+        Thank.create!(user: user, review: second_review)
+        Thank.create!(user: other_user, review: first_review)
+        thanks_queries = 0
+        counter = ->(*, payload) { thanks_queries += 1 if payload[:sql].include?('FROM "thanks"') }
+
+        ActiveSupport::Notifications.subscribed(counter, 'sql.active_record') do
+          get "/api/v1/lectures/#{lecture.id}/reviews",
+              headers: { 'Authorization' => "Bearer #{JsonWebToken.encode(user.jwt_payload)}" }
+        end
+
+        expect(response.parsed_body['reviews'].to_h { |review| [review['id'], review['thanked']] })
+          .to eq(first_review.id => false, second_review.id => true)
+        expect(thanks_queries).to eq(1)
+      end
+
       it 'site_settings レコードがなくても制限 OFF 扱いで返すこと' do
         expect(SiteSetting.count).to eq(0)
 

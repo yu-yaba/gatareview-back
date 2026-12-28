@@ -29,13 +29,21 @@ class Lecture < ApplicationRecord
     end
   }
 
-  # 前後の空白（全角スペース・タブ・改行を含む）と、コピー＆ペーストで紛れ込みやすい
-  # ゼロ幅スペース（U+200B）・BOM（U+FEFF）だけを除く。
+  # 照合順序 ci_ai が比べるときに無視する文字。文字・数字・記号・空白以外（結合文字、ゼロ幅スペースなどの
+  # 見えない文字）と、半角の濁点・半濁点、アラビア文字などの一部。
+  # 除き漏れがないことは spec/models/postgresql_behavior_spec.rb で DB と照らし合わせている。
+  # 外字と、絵文字・漢字の領域は、この Ruby がまだ知らない新しい文字でも残す。除くと検索語が空になり、全件が出る。
+  CHARACTERS_IGNORED_BY_COLLATION = Regexp.union(
+    /[^\p{L}\p{N}\p{P}\p{S}\p{Co}\u{1F000}-\u{1FBFF}\u{20000}-\u{3FFFD}[:space:]]/,
+    /[\uFF9E\uFF9F\u0640\u07FA\u0824\u0828\u180A\u1CD3\u1CF2\u1CF3\uFC5E-\uFC63\uFCF2-\uFCF4\uFE70-\uFE7F]/
+  )
+
+  # 前後の空白（全角スペース・タブ・改行を含む）と、残しても検索結果が変わらない文字を除く。
   # 途中の空白はそのまま残す。既存データには「伊藤  守」のように空白が2つ続く担当教員名があり、
   # まとめるとその名前をそのまま貼り付けた検索で見つからなくなるため。
   # なお照合順序 ci_ai では全角・半角スペースは同じ文字として比較される。
   def self.normalize_search_keyword(query)
-    query.to_s.gsub(/\A[[:space:]\u200B\uFEFF]+|[[:space:]\u200B\uFEFF]+\z/, '')
+    query.to_s.gsub(CHARACTERS_IGNORED_BY_COLLATION, '').gsub(/\A[[:space:]]+|[[:space:]]+\z/, '')
   end
 
   def self.as_json_reviews(lectures)

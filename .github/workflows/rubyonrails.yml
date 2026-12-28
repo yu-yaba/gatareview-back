@@ -54,6 +54,15 @@ jobs:
       - name: Run RSpec tests
         run: bundle exec rspec
 
+      # main へのマージで Heroku に公開される。その前に、本番の設定でも起動できることを確認する
+      - name: Boot with production settings
+        env:
+          RAILS_ENV: production
+          SECRET_KEY_BASE: ci-only-secret-key-base
+          DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/app_test
+          DATABASE_SSL_CA: /etc/ssl/certs/ca-certificates.crt
+        run: bundle exec rails runner "puts 'booted'"
+
   lint:
     runs-on: ubuntu-latest
     env:

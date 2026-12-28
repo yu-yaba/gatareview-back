@@ -2,7 +2,13 @@
 
 require_relative 'boot'
 
-require 'rails/all'
+# 使っている機能だけを読み込む。rails/all は Action Cable・Active Storage・Action Mailbox など、
+# このAPIで使っていない機能の公開ルートまで追加してしまう。
+require 'rails'
+require 'active_model/railtie'
+require 'active_record/railtie'
+require 'action_controller/railtie'
+require 'action_view/railtie'
 
 # Require the gems listed in Gemfile, including any gems
 # you've limited to :test, :development, or :production.
